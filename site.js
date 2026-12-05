@@ -7,14 +7,19 @@
     var scrollJobs = [];
     var scrollQueued = false;
     window.__scrolledAt = 0;
-    // While the page is scrolling, hover is switched off (html.is-scrolling in style.css).
-    // Otherwise every card passing under a still mouse restyles itself, which was the
-    // single biggest cost while scrolling.
+    // While the page is scrolling, an invisible layer sits over it so nothing underneath
+    // gets hovered. Otherwise every card passing under a still mouse restyles itself,
+    // which was the single biggest cost while scrolling. Showing one element is much
+    // cheaper than switching pointer-events on the whole page.
+    var shield = document.createElement("div");
+    shield.className = "scroll-shield";
+    shield.setAttribute("aria-hidden", "true");
+    document.body.appendChild(shield);
     var scrollIdle = null;
-    var endScroll = function () { scrollIdle = null; root.classList.remove("is-scrolling"); };
+    var endScroll = function () { scrollIdle = null; shield.style.display = ""; };
     window.addEventListener("scroll", function () {
         window.__scrolledAt = performance.now();
-        if (scrollIdle === null) root.classList.add("is-scrolling");
+        if (scrollIdle === null) shield.style.display = "block";
         else clearTimeout(scrollIdle);
         scrollIdle = setTimeout(endScroll, 150);
         if (scrollQueued) return;
@@ -106,7 +111,7 @@
     if (!calm && scrollDriven) root.classList.add("scroll-reveal");
 
     if (!calm && !scrollDriven && "IntersectionObserver" in window) {
-        var REVEAL = ".home-head, .work, .areas-intro, .area, .home-contact, .card, .cert, .contact-card, .skills-panel, .toolbelt, .placeholder";
+        var REVEAL = ".home-head, .work, .areas-intro, .area, .home-contact, .contact-card, .skills-panel, .toolbelt, .placeholder";
         root.classList.add("can-reveal");
         var batch = 0;
         var io = new IntersectionObserver(function (entries) {
