@@ -359,7 +359,13 @@ function fillModal(p) {
     $("#modalTitle").textContent = p.title;
     $("#modalMeta").innerHTML = metaHTML(p, true);
     $("#modalTech").innerHTML = tagsHTML(p);
-    $("#modalDescription").innerHTML = p.descriptionHTML || escapeHTML(p.summary);
+    const descEl = $("#modalDescription");
+    const descHTML = p.descriptionHTML || escapeHTML(p.summary);
+    const hasBlocks = /<(p|div|ul|ol|h\d|blockquote|pre)[\s>]/i.test(descHTML);
+    descEl.classList.toggle("has-paragraphs", !hasBlocks);
+    descEl.innerHTML = hasBlocks
+        ? descHTML
+        : descHTML.trim().split(/(?:\s*\n){2,}/).map(part => `<p>${part.trim().replace(/\n/g, "<br>")}</p>`).join("");
 
     const points = $("#modalPoints");
     const highlights = p.highlights || [];
