@@ -1615,7 +1615,6 @@ a.card:focus-visible {
 .modal-links:not(:has(> :not([hidden]))) { display: none; }
 
 .modal-points {
-    max-width: 64ch;
     margin: 28px 0 0;
     padding: 18px 22px;
     border: 1px solid var(--line);
@@ -1637,6 +1636,10 @@ a.card:focus-visible {
     line-height: 1.6;
 }
 .modal-points li + li { margin-top: 6px; }
+@media (min-width: 760px) {
+    .modal-points ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 36px; }
+    .modal-points li + li { margin-top: 0; }
+}
 .modal-points li::before {
     content: "";
     position: absolute;
@@ -1649,47 +1652,11 @@ a.card:focus-visible {
 }
 
 .modal-description {
-    max-width: 64ch;
     margin-top: 28px;
     color: var(--ink-2);
     line-height: 1.7;
     white-space: pre-line;
     overflow-wrap: anywhere;
-}
-
-@media (min-width: 900px) {
-    .modal-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 272px;
-        column-gap: 48px;
-        align-items: start;
-    }
-    .modal-title, .modal-meta, .modal-tags, .modal-nav { grid-column: 1 / -1; }
-    .modal-description { grid-column: 1; grid-row: 4; }
-    .modal-aside {
-        grid-column: 2;
-        grid-row: 4;
-        position: sticky;
-        top: 68px;
-        margin-top: 28px;
-    }
-    .modal-aside .modal-links {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
-        margin: 0 0 24px;
-    }
-    .modal-aside .btn { justify-content: center; }
-    .modal-aside .link-btn { align-self: flex-start; }
-    .modal-aside .modal-points {
-        max-width: none;
-        margin: 0;
-        padding: 16px 0 0;
-        border: 0;
-        border-top: 1px solid var(--line);
-        border-radius: 0;
-    }
-    .modal-aside .modal-points li { font-size: 15px; line-height: 1.55; }
 }
 
 .modal-nav {
