@@ -65,6 +65,7 @@
     <script src="./site.js?v=20" defer></script>
     <script type="module">
         import { start as startContent, cachedContent, mergeContent } from "./site-content.js";
+        import { imageVariant } from "./image-variants.js";
 
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         const fmt = d => {
@@ -91,7 +92,7 @@
         } else {
             list.innerHTML = certs.map(c => `
                 <li class="cert">
-                    ${c.image ? `<a class="cert-img-link" href="${esc(c.image)}" target="_blank" rel="noopener" aria-label="View the full ${esc(c.title)} certificate image (opens in new tab)" title="Enlarge certificate"><img class="cert-img" src="${esc(c.image)}" alt="" loading="lazy" decoding="async"></a>` : `<span class="cert-badge" aria-hidden="true"></span>`}
+                    ${c.image ? `<a class="cert-img-link" href="${esc(c.image)}" target="_blank" rel="noopener" aria-label="View the full ${esc(c.title)} certificate image (opens in new tab)" title="Enlarge certificate"><img class="cert-img" src="${esc(imageVariant(c.image, 800, c.imageCopies))}" alt="" loading="lazy" decoding="async"></a>` : `<span class="cert-badge" aria-hidden="true"></span>`}
                     <div class="cert-body">
                         <h2 class="cert-title">${esc(c.title)}</h2>
                         <p class="cert-meta"><span>${esc(c.issuer)}</span>${c.date ? `<span>${esc(fmt(c.date))}</span>` : ""}</p>

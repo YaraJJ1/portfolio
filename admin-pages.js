@@ -211,7 +211,7 @@ function certRow(cert, i) {
     if (Number(y) && !years.includes(Number(y))) years.push(Number(y));
     years.sort((a, b) => b - a);
     return `
-    <div class="sub-card" data-row="cert" data-image="${esc(cert.image || "")}">
+    <div class="sub-card" data-row="cert" data-image="${esc(cert.image || "")}" data-copies="${cert.image && cert.imageCopies ? "1" : ""}">
         <div class="sub-card-head">
             <p class="sub-card-title">Certificate</p>
             <button type="button" class="link-btn" data-remove="cert">Remove</button>
@@ -324,6 +324,7 @@ function readForm(page) {
                 link: get("certLink").trim()
             };
             if (card.dataset.image) item.image = card.dataset.image;
+            if (card.dataset.image && card.dataset.copies === "1") item.imageCopies = true;
             return item;
         });
         return { intro: orBlank(val(f, "intro"), DEFAULTS.certificates.intro), items };
@@ -507,8 +508,9 @@ form.addEventListener("change", e => {
     updateSaveBar();
 });
 
-function setCertPicture(card, url) {
+function setCertPicture(card, url, copies = false) {
     card.dataset.image = url;
+    card.dataset.copies = url && copies ? "1" : "";
     const img = card.querySelector(".cert-picture-preview");
     img.hidden = !url;
     if (url) img.src = url; else img.removeAttribute("src");
@@ -527,6 +529,25 @@ async function shrinkImage(file) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("Couldn't read that picture.")), "image/jpeg", 0.88));
+}
+
+// The certificates page shows pictures in a 96px circle, so an 800px WebP copy is plenty.
+// Returns null when the browser can't encode WebP (older Safari); the page then uses the JPEG.
+async function makeCertCopy(blob) {
+    const bitmap = await createImageBitmap(blob);
+    try {
+        const scale = Math.min(1, 800 / bitmap.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const copy = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.8));
+        return copy && copy.type === "image/webp" ? copy : null;
+    } finally {
+        if (bitmap.close) bitmap.close();
+    }
 }
 
 async function uploadToGithub(blob, name) {
@@ -564,8 +585,19 @@ async function uploadCertPicture(input) {
     status.textContent = "Uploading…";
     try {
         const blob = await shrinkImage(file);
-        const url = await uploadToGithub(blob, `${Date.now()}-cert-${slug}.jpg`);
-        setCertPicture(card, url);
+        const base = `${Date.now()}-cert-${slug}`;
+        const url = await uploadToGithub(blob, `${base}.jpg`);
+        let copies = false;
+        try {
+            const copy = await makeCertCopy(blob);
+            if (copy) {
+                await uploadToGithub(copy, `thumbs/${base}-800.webp`);
+                copies = true;
+            }
+        } catch (err) {
+            console.warn("Couldn't make a small copy:", err);
+        }
+        setCertPicture(card, url, copies);
         status.textContent = "Uploaded. Press Save to put it on your site.";
     } catch (err) {
         status.textContent = `${err.message || "Upload failed."} Try again.`;
