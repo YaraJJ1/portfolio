@@ -40,7 +40,8 @@
     var toolbar = document.querySelector(".toolbar");
     if (toolbar) {
         var checkStuck = function () {
-            toolbar.classList.toggle("is-stuck", getComputedStyle(toolbar).position === "sticky" && toolbar.getBoundingClientRect().top <= 0);
+            var top = parseFloat(getComputedStyle(toolbar).top) || 0;
+            toolbar.classList.toggle("is-stuck", getComputedStyle(toolbar).position === "sticky" && toolbar.getBoundingClientRect().top <= top + 1);
         };
         window.addEventListener("scroll", checkStuck, { passive: true });
         window.addEventListener("resize", checkStuck);
@@ -49,6 +50,120 @@
 
     var year = document.getElementById("year");
     if (year) year.textContent = new Date().getFullYear();
+
+    var header = document.querySelector(".site-header");
+    if (header) {
+        var setScrolled = function () { header.classList.toggle("is-scrolled", window.scrollY > 8); };
+        window.addEventListener("scroll", setScrolled, { passive: true });
+        setScrolled();
+    }
+
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!calm && "IntersectionObserver" in window) {
+        var REVEAL = ".home-head, .work, .areas-intro, .area, .home-contact, .card, .cert, .contact-card, .skills-panel, .toolbelt, .placeholder";
+        root.classList.add("can-reveal");
+        var batch = 0;
+        var io = new IntersectionObserver(function (entries) {
+            batch = 0;
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                var el = entry.target;
+                el.style.transitionDelay = Math.min(batch++, 5) * 70 + "ms";
+                el.classList.add("is-revealed");
+                io.unobserve(el);
+                setTimeout(function () { el.style.transitionDelay = ""; el.removeAttribute("data-reveal"); el.classList.remove("is-revealed"); }, 1300);
+            });
+        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+        var seen = new WeakSet();
+        var initial = true;
+        var mark = function (el) {
+            if (seen.has(el)) return;
+            seen.add(el);
+            if (initial && el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
+            el.setAttribute("data-reveal", "");
+            io.observe(el);
+        };
+        var watch = function (scope) {
+            if (scope.matches && scope.matches(REVEAL)) mark(scope);
+            if (scope.querySelectorAll) scope.querySelectorAll(REVEAL).forEach(mark);
+        };
+        var main = document.querySelector("main");
+        if (main) {
+            watch(main);
+            initial = false;
+            new MutationObserver(function (list) {
+                list.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) watch(n); }); });
+            }).observe(main, { childList: true, subtree: true });
+        }
+    }
+
+    if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        var GLOW = ".card, .cert, .area-project, .contact-card, .work-media";
+        var TILT = ".card, .work-media";
+        var MAGNET = ".btn, .small-btn";
+        var glowEl = null, tiltEl = null, magnetEl = null;
+
+        var release = function (el, prop) {
+            if (!el) return;
+            el.style[prop] = "";
+            if (prop === "transform") el.classList.remove("is-tilting", "is-pulled");
+        };
+
+        var pending = null;
+        document.addEventListener("pointermove", function (e) {
+            if (e.pointerType !== "mouse") return;
+            if (!pending) requestAnimationFrame(applyPointer);
+            pending = e;
+        }, { passive: true });
+
+        function applyPointer() {
+            var e = pending;
+            pending = null;
+            if (!e) return;
+            var t = e.target instanceof Element ? e.target : null;
+
+            var g = t && t.closest(GLOW);
+            if (g !== glowEl) { if (glowEl) glowEl.classList.remove("is-lit"); glowEl = g; if (g) g.classList.add("is-lit"); }
+            if (g) {
+                var gr = g.getBoundingClientRect();
+                g.style.setProperty("--mx", (e.clientX - gr.left) + "px");
+                g.style.setProperty("--my", (e.clientY - gr.top) + "px");
+            }
+
+            if (calm) return;
+
+            var k = t && t.closest(TILT);
+            if (k && k.closest(".modal")) k = null;
+            if (k !== tiltEl) { release(tiltEl, "transform"); tiltEl = k; }
+            if (k) {
+                var kr = k.getBoundingClientRect();
+                var px = (e.clientX - kr.left) / kr.width - 0.5;
+                var py = (e.clientY - kr.top) / kr.height - 0.5;
+                k.classList.add("is-tilting");
+                var big = k.classList.contains("work-media");
+                k.style.transform = "perspective(900px) rotateX(" + (-py * (big ? 2 : 3)).toFixed(2) + "deg) rotateY(" + (px * (big ? 2.5 : 4)).toFixed(2) + "deg)";
+            }
+
+            var m = t && t.closest(MAGNET);
+            if (m && (m.disabled || m.closest(".modal, .hero-corner"))) m = null;
+            if (m !== magnetEl) { release(magnetEl, "transform"); magnetEl = m; }
+            if (m) {
+                var mr = m.getBoundingClientRect();
+                var dx = e.clientX - (mr.left + mr.width / 2);
+                var dy = e.clientY - (mr.top + mr.height / 2);
+                m.classList.add("is-pulled");
+                m.style.transform = "translate(" + (dx * 0.22).toFixed(1) + "px," + (dy * 0.3).toFixed(1) + "px)";
+            }
+        }
+
+        document.documentElement.addEventListener("mouseleave", function () {
+            if (glowEl) glowEl.classList.remove("is-lit");
+            release(tiltEl, "transform");
+            release(magnetEl, "transform");
+            glowEl = tiltEl = magnetEl = null;
+        });
+    }
 
     if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(forced-colors: active)").matches) return;
     var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
