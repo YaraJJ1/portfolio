@@ -78,7 +78,6 @@ p { text-wrap: pretty; }
 .intro .summary,
 .result-count,
 .modal-meta,
-.dd-muted,
 .video-note,
 .code-note,
 .focus-num,
@@ -744,9 +743,10 @@ main .home-contact { padding-bottom: 104px; }
     width: 220px;
     height: 36px;
     padding: 0 12px 0 36px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-dark);
     border-radius: 999px;
-    background: var(--paper);
+    background: transparent;
+    color: var(--ink);
     font-size: 15px;
     outline: none;
     transition: border-color 0.15s ease;
@@ -764,24 +764,24 @@ main .home-contact { padding-bottom: 104px; }
     gap: 6px;
     height: 36px;
     padding: 0 12px 0 16px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-dark);
     border-radius: 999px;
-    background: var(--paper);
+    background: transparent;
     font-size: 15px;
-    color: var(--ink);
+    color: var(--ink-2);
     white-space: nowrap;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.15s ease, color 0.15s ease;
 }
 .dd-btn:hover,
-.dropdown.open .dd-btn { border-color: var(--ink-2); }
-.dropdown.active .dd-btn { border-color: var(--accent); }
+.dropdown.open .dd-btn { border-color: var(--ink-2); color: var(--ink); }
+.dropdown.active .dd-btn { border-color: var(--accent); color: var(--ink); }
 .dd-muted { color: var(--muted); }
 
 .dd-btn .chev {
     width: 16px;
     height: 16px;
     fill: none;
-    stroke: var(--muted);
+    stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -810,12 +810,13 @@ main .home-contact { padding-bottom: 104px; }
     z-index: 20;
     min-width: 180px;
     padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid var(--line-dark);
+    border-radius: 8px;
     background: var(--paper);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
     display: none;
 }
+:root[data-theme="dark"] .dd-menu { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
 .dd-menu.dd-right { left: auto; right: 0; }
 .dropdown.open .dd-menu { display: block; }
 
