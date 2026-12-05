@@ -695,11 +695,32 @@ main .home-contact { padding-bottom: 104px; }
     border-bottom: 1px solid var(--line);
     background: transparent;
 }
-.toolbar.is-stuck {
-    background: linear-gradient(180deg, rgba(112, 84, 190, 0.26) 0, rgba(112, 84, 190, 0.12) 22vh, rgba(112, 84, 190, 0) 50vh) fixed, var(--bg);
+/* When the filter bar sticks, it continues the header's glass edge to edge,
+   so the two read as one bar. The header drops its own bottom edge meanwhile. */
+/* The full-width glass below reaches past the content column; clip it at the page edge. */
+main { overflow-x: clip; }
+.toolbar.is-stuck { border-bottom-color: transparent; }
+.toolbar.is-stuck::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg) 38%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    box-shadow: 0 6px 24px rgba(41, 32, 42, 0.06);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    pointer-events: none;
 }
-:root[data-theme="dark"] .toolbar.is-stuck {
-    background: linear-gradient(180deg, rgba(185, 166, 240, 0.14) 0, rgba(185, 166, 240, 0.06) 22vh, rgba(185, 166, 240, 0) 50vh) fixed, var(--bg);
+:root[data-theme="dark"] .toolbar.is-stuck::before { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+:root.toolbar-stuck .site-header.site-header,
+:root.toolbar-stuck .site-header.site-header.is-scrolled { border-bottom-color: transparent; box-shadow: none; }
+.toolbar-stuck .site-header::before { border-bottom-color: transparent; }
+@media (prefers-reduced-transparency: reduce) {
+    .toolbar.is-stuck::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -63,7 +63,9 @@
             canStick = cs.position === "sticky";
         };
         var checkStuck = function () {
-            toolbar.classList.toggle("is-stuck", canStick && toolbar.getBoundingClientRect().top <= stuckTop + 1);
+            var stuck = canStick && toolbar.getBoundingClientRect().top <= stuckTop + 1;
+            toolbar.classList.toggle("is-stuck", stuck);
+            root.classList.toggle("toolbar-stuck", stuck);
         };
         onScroll(checkStuck);
         window.addEventListener("resize", function () { measureToolbar(); checkStuck(); });
