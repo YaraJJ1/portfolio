@@ -1,9 +1,44 @@
-import { db } from "./firebase.js";
 import { DEFAULT_HIGHLIGHTS } from "./project-highlights.js";
-import {
-    collection,
-    getDocs
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { imageVariant } from "./image-variants.js";
+
+// Public pages read Firestore through its small REST API instead of loading
+// the full Firebase SDK. The admin page still uses the SDK for writes.
+const FIRESTORE_URL = "https://firestore.googleapis.com/v1/projects/portfolio-3c31a/databases/(default)/documents/projects";
+const FIREBASE_KEY = "AIzaSyDepBOMROJ5MrmUYAYpm5dcbWXME8ZB5Fg";
+
+function fromValue(v) {
+    if (!v || typeof v !== "object") return null;
+    if ("stringValue" in v) return v.stringValue;
+    if ("integerValue" in v) return Number(v.integerValue);
+    if ("doubleValue" in v) return Number(v.doubleValue);
+    if ("booleanValue" in v) return v.booleanValue;
+    if ("timestampValue" in v) return v.timestampValue;
+    if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromValue);
+    if ("mapValue" in v) return fromFields(v.mapValue.fields);
+    return null;
+}
+function fromFields(fields) {
+    const out = {};
+    for (const key of Object.keys(fields || {})) out[key] = fromValue(fields[key]);
+    return out;
+}
+
+async function fetchCollection() {
+    const docs = [];
+    let pageToken = "";
+    do {
+        const url = `${FIRESTORE_URL}?pageSize=300&key=${FIREBASE_KEY}${pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Firestore " + res.status);
+        const json = await res.json();
+        for (const d of json.documents || []) {
+            const data = fromFields(d.fields);
+            docs.push({ id: d.name.split("/").pop(), data: () => data });
+        }
+        pageToken = json.nextPageToken || "";
+    } while (pageToken);
+    return { docs };
+}
 
 export const CATEGORY_LABELS = {
     games: "Games",
@@ -100,7 +135,8 @@ function normalizeProject(id, data) {
         : (Array.isArray(data.images) && data.images.length
             ? data.images.map(url => ({ url, type: "image" }))
             : [{ url: data.imgSrc || PLACEHOLDER_IMG, type: "image" }]);
-    media = media.filter(m => m && m.url);
+    media = media.filter(m => m && m.url)
+        .map(m => m.type === "video" ? m : { ...m, display: imageVariant(m.url, 1600) });
 
     const firstImage = media.find(m => m.type !== "video");
     const firstVideo = media.find(m => m.type === "video");
@@ -116,7 +152,8 @@ function normalizeProject(id, data) {
         date: parseDate(data["data-date"]),
         techs,
         media,
-        thumb: firstImage ? firstImage.url : PLACEHOLDER_IMG,
+        thumb: firstImage ? imageVariant(firstImage.url, 1600) : PLACEHOLDER_IMG,
+        card: firstImage ? imageVariant(firstImage.url, 800) : PLACEHOLDER_IMG,
         previewVideo: firstVideo ? firstVideo.url : "",
         githubLink: data.githubLink || "",
         highlights: Array.isArray(data.highlights) && data.highlights.length
@@ -131,7 +168,7 @@ function normalizeProject(id, data) {
 let snapshotPromise = null;
 export function projectsSnapshot() {
     if (!snapshotPromise) {
-        snapshotPromise = getDocs(collection(db, "projects"));
+        snapshotPromise = fetchCollection();
         snapshotPromise.catch(() => { snapshotPromise = null; });
     }
     return snapshotPromise;

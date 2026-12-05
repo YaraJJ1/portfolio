@@ -106,6 +106,7 @@
 
         var release = function (el, prop) {
             if (!el) return;
+            el.__rect = null;
             el.style[prop] = "";
             if (prop === "transform") el.classList.remove("is-tilting", "is-pulled");
         };
@@ -123,21 +124,30 @@
             if (!e) return;
             var t = e.target instanceof Element ? e.target : null;
 
+            // Read every element and size first, then write, so the browser lays out once per frame.
             var g = t && t.closest(GLOW);
+            var k = calm ? null : t && t.closest(TILT);
+            if (k && k.closest(".modal")) k = null;
+            var m = calm ? null : t && t.closest(MAGNET);
+            if (m && (m.disabled || m.closest(".modal, .hero-corner"))) m = null;
+
+            if (k && k !== tiltEl) { release(tiltEl, "transform"); tiltEl = null; }
+            if (m && m !== magnetEl) { release(magnetEl, "transform"); magnetEl = null; }
+
+            // Measure without the element's own tilt or pull, using the size cached when it was entered.
+            var gr = g && (g === tiltEl && tiltEl.__rect ? tiltEl.__rect : g.getBoundingClientRect());
+            var kr = k && (k === tiltEl && k.__rect ? k.__rect : k.getBoundingClientRect());
+            var mr = m && (m === magnetEl && m.__rect ? m.__rect : m.getBoundingClientRect());
+
             if (g !== glowEl) { if (glowEl) glowEl.classList.remove("is-lit"); glowEl = g; if (g) g.classList.add("is-lit"); }
             if (g) {
-                var gr = g.getBoundingClientRect();
                 g.style.setProperty("--mx", (e.clientX - gr.left) + "px");
                 g.style.setProperty("--my", (e.clientY - gr.top) + "px");
             }
 
-            if (calm) return;
-
-            var k = t && t.closest(TILT);
-            if (k && k.closest(".modal")) k = null;
             if (k !== tiltEl) { release(tiltEl, "transform"); tiltEl = k; }
             if (k) {
-                var kr = k.getBoundingClientRect();
+                k.__rect = kr;
                 var px = (e.clientX - kr.left) / kr.width - 0.5;
                 var py = (e.clientY - kr.top) / kr.height - 0.5;
                 k.classList.add("is-tilting");
@@ -145,17 +155,23 @@
                 k.style.transform = "perspective(900px) rotateX(" + (-py * (big ? 2 : 3)).toFixed(2) + "deg) rotateY(" + (px * (big ? 2.5 : 4)).toFixed(2) + "deg)";
             }
 
-            var m = t && t.closest(MAGNET);
-            if (m && (m.disabled || m.closest(".modal, .hero-corner"))) m = null;
             if (m !== magnetEl) { release(magnetEl, "transform"); magnetEl = m; }
             if (m) {
-                var mr = m.getBoundingClientRect();
+                m.__rect = mr;
                 var dx = e.clientX - (mr.left + mr.width / 2);
                 var dy = e.clientY - (mr.top + mr.height / 2);
                 m.classList.add("is-pulled");
                 m.style.transform = "translate(" + (dx * 0.22).toFixed(1) + "px," + (dy * 0.3).toFixed(1) + "px)";
             }
         }
+
+        // Cached sizes go stale when the page scrolls or resizes.
+        var forget = function () {
+            if (tiltEl) tiltEl.__rect = null;
+            if (magnetEl) magnetEl.__rect = null;
+        };
+        window.addEventListener("scroll", forget, { passive: true });
+        window.addEventListener("resize", forget);
 
         document.documentElement.addEventListener("mouseleave", function () {
             if (glowEl) glowEl.classList.remove("is-lit");

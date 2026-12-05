@@ -146,7 +146,7 @@ function select(key, byUser) {
         <ul class="area-projects">
             ${g.projects.map(p => `
             <li><a class="area-project" href="${projectUrl(p)}">
-                <img src="${escapeHTML(p.thumb)}" alt="" loading="lazy">
+                <img src="${escapeHTML(p.card)}" alt="" loading="lazy" decoding="async">
                 <span class="area-project-body">
                     <span class="area-project-title">${escapeHTML(p.title)}</span>
                     <span class="area-project-meta">${escapeHTML(formatDate(p.date))}${levelTag(p)}</span>

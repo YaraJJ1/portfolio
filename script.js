@@ -125,7 +125,7 @@ function cardHTML(p) {
     <li>
         <article class="card" data-id="${id}" style="--cat:${CATEGORY_COLORS[p.category] || "#6a606c"}">
             <div class="card-media">
-                <img src="${escapeHTML(p.thumb)}" alt="" loading="lazy">
+                <img src="${escapeHTML(p.card)}" alt="" loading="lazy" decoding="async">
                 ${p.previewVideo ? `<video muted loop playsinline preload="none" data-src="${escapeHTML(p.previewVideo)}"></video>` : ""}
                 ${notes ? `<div class="media-notes">${notes}</div>` : ""}
             </div>
@@ -303,7 +303,7 @@ function renderSlides(media, title) {
     const name = escapeHTML(title || "Project");
     $(".swiper-wrapper", swiperEl).innerHTML = media.map((item, i) => item.type === "video"
         ? `<div class="swiper-slide"><video src="${escapeHTML(item.url)}#t=0.001" controls playsinline preload="metadata" aria-label="${name} video ${i + 1}"></video></div>`
-        : `<div class="swiper-slide"><canvas class="slide-fill" width="32" height="18" aria-hidden="true"></canvas><img src="${escapeHTML(item.url)}" alt="${name} screenshot ${i + 1}" loading="lazy" decoding="async"></div>`
+        : `<div class="swiper-slide"><canvas class="slide-fill" width="32" height="18" aria-hidden="true"></canvas><img src="${escapeHTML(item.display || item.url)}" alt="${name} screenshot ${i + 1}" loading="lazy" decoding="async"></div>`
     ).join("");
     $$(".swiper-slide", swiperEl).forEach(slide => {
         const fill = $(".slide-fill", slide);

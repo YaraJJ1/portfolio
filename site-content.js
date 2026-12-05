@@ -1,11 +1,8 @@
-import { db } from "./firebase.js";
-import { doc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { projectsSnapshot } from "./projects-data.js";
 import { EXTRA_SKILLS, LEVEL_ADJUST, TOOLBELT, AREAS, DEFAULT_AREA, DEVICON_BASE } from "./skills-data.js";
 import { CERTIFICATES } from "./certificates-data.js";
 
 export const SITE_DOC_ID = "_site";
-export const siteDocRef = () => doc(db, "projects", SITE_DOC_ID);
 
 export const LOGOS = {
     csharp:     { label: "C#",           icon: "csharp/csharp-original" },

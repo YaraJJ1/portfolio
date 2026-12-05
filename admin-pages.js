@@ -5,7 +5,9 @@ import {
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { escapeHTML, techLabel, DIFFICULTY_ORDER, TECH } from "./projects-data.js";
 import { DIFFICULTY_WEIGHT, levelFromProjects, levelWord, AREAS } from "./skills-data.js";
-import { DEFAULTS, LOGOS, BADGE_COLORS, siteDocRef, mergeContent } from "./site-content.js";
+import { DEFAULTS, LOGOS, BADGE_COLORS, SITE_DOC_ID, mergeContent } from "./site-content.js";
+
+const siteDocRef = () => doc(db, "projects", SITE_DOC_ID);
 
 const $ = id => document.getElementById(id);
 const esc = escapeHTML;

@@ -245,7 +245,7 @@ function workItem(p) {
     return `
     <li class="work" style="--cat:${CATEGORY_COLORS[p.category] || "#6a606c"}">
         <a class="work-media" href="${projectUrl(p)}" tabindex="-1" aria-hidden="true">
-            <img src="${escapeHTML(p.thumb)}" alt="" loading="lazy">
+            <img src="${escapeHTML(p.card)}" alt="" loading="lazy" decoding="async">
             ${video}
         </a>
         <div class="work-body">
