@@ -166,7 +166,6 @@
     }
 
     if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(forced-colors: active)").matches) return;
-    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var cursor = document.createElement("div");
     cursor.className = "custom-cursor";
     cursor.setAttribute("aria-hidden", "true");
@@ -179,7 +178,7 @@
 
     var CLICKABLE = 'a, button, select, summary, label[for], [role="button"], [role="tab"], .card, .tab, .work-media, .focus-seg, .dd-item, .dd-option, .swiper-button-prev, .swiper-button-next, .swiper-pagination-bullet';
     var TEXT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]';
-    var x = -100, y = -100, cx = -100, cy = -100, moving = false, lastTarget = null;
+    var x = -100, y = -100, lastTarget = null;
 
     function updateState(t) {
         t = t instanceof Element ? t : null;
@@ -190,26 +189,12 @@
         cursor.classList.toggle("is-link", !onText && !!clickable && !disabled);
     }
 
-    function frame() {
-        cx += (x - cx) * 0.35;
-        cy += (y - cy) * 0.35;
-        cursor.style.transform = "translate3d(" + snap(cx) + "px," + snap(cy) + "px,0)";
-        if (Math.abs(x - cx) > 0.1 || Math.abs(y - cy) > 0.1) requestAnimationFrame(frame);
-        else moving = false;
-    }
 
     document.addEventListener("mousemove", function (e) {
         x = e.clientX;
         y = e.clientY;
-        if (!cursor.classList.contains("is-visible")) { cx = x; cy = y; }
+        cursor.style.transform = "translate3d(" + snap(x) + "px," + snap(y) + "px,0)";
         cursor.classList.add("is-visible");
-        if (still) {
-            cx = x; cy = y;
-            cursor.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-        } else if (!moving) {
-            moving = true;
-            requestAnimationFrame(frame);
-        }
         if (e.target !== lastTarget) { lastTarget = e.target; updateState(e.target); }
     }, { passive: true });
 
