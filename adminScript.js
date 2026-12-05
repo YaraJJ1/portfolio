@@ -547,6 +547,46 @@ function buildImageFilename(file, projectTitle, index = 0) {
     return `${Date.now()}${suffix}-${safeTitle || "project"}.${ext}`;
 }
 
+// Makes the 800px and 1600px WebP copies the public site shows in cards, the hero and the popup.
+// Returns [] when the browser can't encode WebP (older Safari); the site then uses the original.
+async function makeWebpCopies(file) {
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type) || typeof createImageBitmap !== "function") return [];
+    const bitmap = await createImageBitmap(file);
+    const copies = [];
+    try {
+        for (const width of [800, 1600]) {
+            const scale = Math.min(1, width / bitmap.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(bitmap.width * scale);
+            canvas.height = Math.round(bitmap.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", width === 800 ? 0.8 : 0.82));
+            if (!blob || blob.type !== "image/webp") return [];
+            copies.push({ width, blob });
+        }
+    } finally {
+        if (bitmap.close) bitmap.close();
+    }
+    return copies;
+}
+
+async function putGithubFile(token, path, base64Content, message) {
+    return fetch(
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${path}`,
+        {
+            method: "PUT",
+            headers: {
+                Authorization: `token ${token}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message, content: base64Content, branch: GITHUB_BRANCH })
+        }
+    );
+}
+
 async function uploadMediaToGithub(file, projectTitle, index = 0, type = "image") {
     const limit = type === "video" ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
     if (file.size > limit) {
@@ -561,22 +601,7 @@ async function uploadMediaToGithub(file, projectTitle, index = 0, type = "image"
     const path = `${GITHUB_IMAGE_FOLDER}/${filename}`;
     const base64Content = await fileToBase64(file);
 
-    const response = await fetch(
-        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${path}`,
-        {
-            method: "PUT",
-            headers: {
-                Authorization: `token ${token}`,
-                Accept: "application/vnd.github+json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                message: `Add project media: ${filename}`,
-                content: base64Content,
-                branch: GITHUB_BRANCH
-            })
-        }
-    );
+    const response = await putGithubFile(token, path, base64Content, `Add project media: ${filename}`);
 
     if (!response.ok) {
         const errorBody = await response.json().catch(() => ({}));
@@ -595,8 +620,24 @@ async function uploadMediaToGithub(file, projectTitle, index = 0, type = "image"
         throw new Error(errorBody.message || `GitHub upload failed (${response.status})`);
     }
 
-   
-    return `https://cdn.jsdelivr.net/gh/${GITHUB_OWNER}/${GITHUB_REPO}@${GITHUB_BRANCH}/${path}`;
+       const url = `https://cdn.jsdelivr.net/gh/${GITHUB_OWNER}/${GITHUB_REPO}@${GITHUB_BRANCH}/${path}`;
+    if (type !== "image") return { url, variants: false };
+
+    // Small copies are a bonus: if any step fails, the site just shows the original.
+    try {
+        const copies = await makeWebpCopies(file);
+        if (!copies.length) return { url, variants: false };
+        const base = filename.replace(/\.[^.]+$/, "");
+        for (const copy of copies) {
+            const copyPath = `${GITHUB_IMAGE_FOLDER}/thumbs/${base}-${copy.width}.webp`;
+            const res = await putGithubFile(token, copyPath, await fileToBase64(copy.blob), `Add small copy: ${base}-${copy.width}.webp`);
+            if (!res.ok) return { url, variants: false };
+        }
+        return { url, variants: true };
+    } catch (err) {
+        console.warn("Couldn't make small copies:", err);
+        return { url, variants: false };
+    }
 }
 
 async function loadAdminProjects() {
@@ -728,7 +769,7 @@ function startEditingProject(id) {
             ? project.images.map(url => ({ url, type: "image" }))
             : (project.imgSrc ? [{ url: project.imgSrc, type: "image" }] : []));
 
-    stagedImages = existingMedia.map(item => ({ url: item.url, type: item.type || "image" }));
+    stagedImages = existingMedia.map(item => ({ url: item.url, type: item.type || "image", ...(item.variants ? { variants: true } : {}) }));
     renderImageList();
 
     addProjectBtn.textContent = "Save changes";
@@ -922,10 +963,14 @@ if (!addProjectBtn) {
                 if (staged.file) {
                     const label = staged.type === "video" ? "video" : "image";
                     addProjectBtn.textContent = `Uploading ${label} ${i + 1} of ${stagedImages.length}…`;
-                    const url = await uploadMediaToGithub(staged.file, title.value.trim(), i, staged.type);
-                    media.push({ url, type: staged.type });
+                    const uploaded = await uploadMediaToGithub(staged.file, title.value.trim(), i, staged.type);
+                    media.push(uploaded.variants
+                        ? { url: uploaded.url, type: staged.type, variants: true }
+                        : { url: uploaded.url, type: staged.type });
                 } else {
-                    media.push({ url: staged.url, type: staged.type });
+                    media.push(staged.variants
+                        ? { url: staged.url, type: staged.type, variants: true }
+                        : { url: staged.url, type: staged.type });
                 }
             }
             addProjectBtn.textContent = editingProjectId ? "Saving…" : "Adding…";

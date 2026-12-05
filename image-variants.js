@@ -47,9 +47,10 @@ const HAS_VARIANTS = new Set([
     "1795291713788-4-procedural-sand-dunes-unity-urp-shader"
 ]);
 
-export function imageVariant(url, width) {
+// hasCopies is true for media uploaded after the admin page started making copies itself.
+export function imageVariant(url, width, hasCopies = false) {
     if (typeof url !== "string") return url;
-    const match = url.match(/^(.*\/images\/)([^/?#]+)\.(png|jpe?g)$/i);
-    if (!match || !HAS_VARIANTS.has(match[2])) return url;
+    const match = url.match(/^(.*\/images\/)([^/?#]+)\.(png|jpe?g|webp)$/i);
+    if (!match || !(hasCopies || HAS_VARIANTS.has(match[2]))) return url;
     return `${match[1]}thumbs/${match[2]}-${width}.webp`;
 }

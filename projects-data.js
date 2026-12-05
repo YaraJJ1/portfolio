@@ -136,7 +136,7 @@ function normalizeProject(id, data) {
             ? data.images.map(url => ({ url, type: "image" }))
             : [{ url: data.imgSrc || PLACEHOLDER_IMG, type: "image" }]);
     media = media.filter(m => m && m.url)
-        .map(m => m.type === "video" ? m : { ...m, display: imageVariant(m.url, 1600) });
+        .map(m => m.type === "video" ? m : { ...m, display: imageVariant(m.url, 1600, m.variants) });
 
     const firstImage = media.find(m => m.type !== "video");
     const firstVideo = media.find(m => m.type === "video");
@@ -152,8 +152,8 @@ function normalizeProject(id, data) {
         date: parseDate(data["data-date"]),
         techs,
         media,
-        thumb: firstImage ? imageVariant(firstImage.url, 1600) : PLACEHOLDER_IMG,
-        card: firstImage ? imageVariant(firstImage.url, 800) : PLACEHOLDER_IMG,
+        thumb: firstImage ? imageVariant(firstImage.url, 1600, firstImage.variants) : PLACEHOLDER_IMG,
+        card: firstImage ? imageVariant(firstImage.url, 800, firstImage.variants) : PLACEHOLDER_IMG,
         previewVideo: firstVideo ? firstVideo.url : "",
         githubLink: data.githubLink || "",
         highlights: Array.isArray(data.highlights) && data.highlights.length
