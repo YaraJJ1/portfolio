@@ -1,4 +1,5 @@
 import { db } from "./firebase.js";
+import { DEFAULT_HIGHLIGHTS } from "./project-highlights.js";
 import {
     collection,
     getDocs
@@ -118,7 +119,9 @@ function normalizeProject(id, data) {
         thumb: firstImage ? firstImage.url : PLACEHOLDER_IMG,
         previewVideo: firstVideo ? firstVideo.url : "",
         githubLink: data.githubLink || "",
-        highlights: Array.isArray(data.highlights) ? data.highlights.map(s => String(s).trim()).filter(Boolean) : [],
+        highlights: Array.isArray(data.highlights) && data.highlights.length
+            ? data.highlights.map(s => String(s).trim()).filter(Boolean)
+            : (DEFAULT_HIGHLIGHTS[id] || []),
         searchText: [data.imgTxt, data.imgDesc, data["data-category"], ...techs, ...techs.map(techLabel)]
             .join(" ")
             .toLowerCase()

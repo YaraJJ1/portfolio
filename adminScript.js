@@ -1,4 +1,5 @@
-import { db } from "./firebase.js"; 
+import { db } from "./firebase.js";
+import { DEFAULT_HIGHLIGHTS } from "./project-highlights.js";
 
 import {
     collection,
@@ -714,7 +715,10 @@ function startEditingProject(id) {
     setMoreDescriptionHtml(project.imgMoreDesc || "");
     languages.value = project["code-language"] || "";
     if (githubLink) githubLink.value = project.githubLink || "";
-    if (highlightsInput) highlightsInput.value = Array.isArray(project.highlights) ? project.highlights.join("\n") : "";
+    if (highlightsInput) {
+        const saved = Array.isArray(project.highlights) && project.highlights.length ? project.highlights : (DEFAULT_HIGHLIGHTS[id] || []);
+        highlightsInput.value = saved.join("\n");
+    }
 
     resetImagePicker();
 

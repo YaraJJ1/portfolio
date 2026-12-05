@@ -303,13 +303,20 @@ function renderSlides(media, title) {
     const name = escapeHTML(title || "Project");
     $(".swiper-wrapper", swiperEl).innerHTML = media.map((item, i) => item.type === "video"
         ? `<div class="swiper-slide"><video src="${escapeHTML(item.url)}#t=0.001" controls playsinline preload="metadata" aria-label="${name} video ${i + 1}"></video></div>`
-        : `<div class="swiper-slide"><div class="slide-fill" aria-hidden="true"></div><img src="${escapeHTML(item.url)}" alt="${name} screenshot ${i + 1}" loading="lazy" decoding="async"></div>`
+        : `<div class="swiper-slide"><canvas class="slide-fill" width="32" height="18" aria-hidden="true"></canvas><img src="${escapeHTML(item.url)}" alt="${name} screenshot ${i + 1}" loading="lazy" decoding="async"></div>`
     ).join("");
     $$(".swiper-slide", swiperEl).forEach(slide => {
         const fill = $(".slide-fill", slide);
         const img = $("img", slide);
         if (!fill || !img) return;
-        const paint = () => { fill.style.backgroundImage = `url(${JSON.stringify(img.currentSrc || img.src)})`; };
+        const paint = () => {
+            const ctx = fill.getContext("2d");
+            if (!ctx) return;
+            ctx.drawImage(img, 0, 0, fill.width, fill.height);
+            ctx.fillStyle = "rgba(20, 16, 22, 0.58)";
+            ctx.fillRect(0, 0, fill.width, fill.height);
+            fill.classList.add("is-painted");
+        };
         if (img.complete && img.naturalWidth) paint();
         else img.addEventListener("load", paint, { once: true });
     });
