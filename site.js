@@ -7,8 +7,16 @@
     var scrollJobs = [];
     var scrollQueued = false;
     window.__scrolledAt = 0;
+    // While the page is scrolling, hover is switched off (html.is-scrolling in style.css).
+    // Otherwise every card passing under a still mouse restyles itself, which was the
+    // single biggest cost while scrolling.
+    var scrollIdle = null;
+    var endScroll = function () { scrollIdle = null; root.classList.remove("is-scrolling"); };
     window.addEventListener("scroll", function () {
         window.__scrolledAt = performance.now();
+        if (scrollIdle === null) root.classList.add("is-scrolling");
+        else clearTimeout(scrollIdle);
+        scrollIdle = setTimeout(endScroll, 150);
         if (scrollQueued) return;
         scrollQueued = true;
         requestAnimationFrame(function () {
@@ -61,6 +69,7 @@
             var cs = getComputedStyle(toolbar);
             stuckTop = parseFloat(cs.top) || 0;
             canStick = cs.position === "sticky";
+            root.style.setProperty("--toolbar-h", toolbar.offsetHeight + "px");
         };
         var checkStuck = function () {
             var stuck = canStick && toolbar.getBoundingClientRect().top <= stuckTop + 1;
@@ -91,7 +100,12 @@
 
     var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (!calm && "IntersectionObserver" in window) {
+    // Browsers with scroll-driven animations do the reveal entirely in CSS, off the
+    // main thread (see html.scroll-reveal in style.css). Others use the observer below.
+    var scrollDriven = window.CSS && CSS.supports && CSS.supports("animation-timeline: view()");
+    if (!calm && scrollDriven) root.classList.add("scroll-reveal");
+
+    if (!calm && !scrollDriven && "IntersectionObserver" in window) {
         var REVEAL = ".home-head, .work, .areas-intro, .area, .home-contact, .card, .cert, .contact-card, .skills-panel, .toolbelt, .placeholder";
         root.classList.add("can-reveal");
         var batch = 0;
@@ -250,7 +264,7 @@
     onScroll(function () {
         if (!cursor.classList.contains("is-visible")) return;
         clearTimeout(settle);
-        settle = setTimeout(function () { updateState(document.elementFromPoint(x, y)); }, 120);
+        settle = setTimeout(function () { updateState(document.elementFromPoint(x, y)); }, 200);
     });
 
     document.addEventListener("mousedown", function () { cursor.classList.add("is-down"); });

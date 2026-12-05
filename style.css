@@ -695,33 +695,18 @@ main .home-contact { padding-bottom: 104px; }
     border-bottom: 1px solid var(--line);
     background: transparent;
 }
-/* When the filter bar sticks, it continues the header's glass edge to edge,
-   so the two read as one bar. The header drops its own bottom edge meanwhile. */
-/* The full-width glass below reaches past the content column; clip it at the page edge. */
-main { overflow-x: clip; }
-.toolbar.is-stuck { border-bottom-color: transparent; }
-.toolbar.is-stuck::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    bottom: 0;
-    left: calc(50% - 50vw);
-    right: calc(50% - 50vw);
-    z-index: -1;
-    background: color-mix(in srgb, var(--bg) 38%, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+/* When the filter bar sticks, the header's single glass layer grows down to
+   cover it, so both read as one bar (and only one area gets blurred). */
+.toolbar.is-stuck {
+    z-index: 41;
+    border-bottom-color: transparent;
+}
+:root.toolbar-stuck .site-header.site-header { border-bottom-color: transparent; box-shadow: none; }
+:root.toolbar-stuck .site-header::before {
+    bottom: calc(-1px - var(--toolbar-h, 0px));
     box-shadow: 0 6px 24px rgba(41, 32, 42, 0.06);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-    backdrop-filter: blur(12px) saturate(140%);
-    pointer-events: none;
 }
-:root[data-theme="dark"] .toolbar.is-stuck::before { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
-:root.toolbar-stuck .site-header.site-header,
-:root.toolbar-stuck .site-header.site-header.is-scrolled { border-bottom-color: transparent; box-shadow: none; }
-.toolbar-stuck .site-header::before { border-bottom-color: transparent; }
-@media (prefers-reduced-transparency: reduce) {
-    .toolbar.is-stuck::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
+:root[data-theme="dark"].toolbar-stuck .site-header::before { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -1893,6 +1878,18 @@ html.has-custom-cursor :fullscreen * { cursor: auto !important; }
 
 @property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
 @property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
+
+html.is-scrolling body { pointer-events: none; }
+
+@keyframes reveal-in {
+    from { opacity: 0; translate: 0 22px; }
+    to { opacity: 1; translate: 0 0; }
+}
+html.scroll-reveal :is(.home-head, .work, .areas-intro, .area, .home-contact, .card, .cert, .contact-card, .skills-panel, .toolbelt, .placeholder) {
+    animation: reveal-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+}
 
 html.can-reveal [data-reveal] {
     opacity: 0;
