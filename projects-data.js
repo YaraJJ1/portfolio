@@ -118,6 +118,7 @@ function normalizeProject(id, data) {
         thumb: firstImage ? firstImage.url : PLACEHOLDER_IMG,
         previewVideo: firstVideo ? firstVideo.url : "",
         githubLink: data.githubLink || "",
+        highlights: Array.isArray(data.highlights) ? data.highlights.map(s => String(s).trim()).filter(Boolean) : [],
         searchText: [data.imgTxt, data.imgDesc, data["data-category"], ...techs, ...techs.map(techLabel)]
             .join(" ")
             .toLowerCase()

@@ -100,8 +100,8 @@
 
     if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
         var GLOW = ".card, .cert, .area-project, .contact-card, .work-media";
-        var TILT = ".card, .work-media";
-        var MAGNET = ".btn, .small-btn";
+        var TILT = ".card, .work-media, .cert, .area-project, .contact-card:not(.contact-form-card)";
+        var MAGNET = ".btn, .small-btn, .icon-btn, .tab";
         var glowEl = null, tiltEl = null, magnetEl = null;
 
         var release = function (el, prop) {
@@ -141,7 +141,7 @@
                 var px = (e.clientX - kr.left) / kr.width - 0.5;
                 var py = (e.clientY - kr.top) / kr.height - 0.5;
                 k.classList.add("is-tilting");
-                var big = k.classList.contains("work-media");
+                var big = kr.width > 560;
                 k.style.transform = "perspective(900px) rotateX(" + (-py * (big ? 2 : 3)).toFixed(2) + "deg) rotateY(" + (px * (big ? 2.5 : 4)).toFixed(2) + "deg)";
             }
 

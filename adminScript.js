@@ -143,6 +143,16 @@ const moreDescription = addProjectPage.querySelector('.MoreDescription');
 const moreDescriptionToolbar = addProjectPage.querySelector('.richToolbar');
 const languages = addProjectPage.querySelector('.Languages');
 const githubLink = addProjectPage.querySelector('.GithubLink');
+const highlightsInput = addProjectPage.querySelector('.Highlights');
+
+function readHighlights() {
+    if (!highlightsInput) return [];
+    return highlightsInput.value
+        .split("\n")
+        .map(line => line.trim().replace(/^[-•*]\s*/, ""))
+        .filter(Boolean)
+        .slice(0, 6);
+}
 const addProjectBtn = document.getElementById('submit-project-btn');
 const cancelEditBtn = document.getElementById('cancel-edit-btn');
 const addHeader = addProjectPage.querySelector('.addHeader');
@@ -704,6 +714,7 @@ function startEditingProject(id) {
     setMoreDescriptionHtml(project.imgMoreDesc || "");
     languages.value = project["code-language"] || "";
     if (githubLink) githubLink.value = project.githubLink || "";
+    if (highlightsInput) highlightsInput.value = Array.isArray(project.highlights) ? project.highlights.join("\n") : "";
 
     resetImagePicker();
 
@@ -746,6 +757,7 @@ function stopEditingProject() {
     addProjectPage.querySelectorAll(".is-missing").forEach(el => el.classList.remove("is-missing"));
     setMoreDescriptionHtml("");
     if (githubLink) githubLink.value = "";
+    if (highlightsInput) highlightsInput.value = "";
     resetImagePicker();
 
     addProjectBtn.textContent = "Add Project";
@@ -925,7 +937,8 @@ if (!addProjectBtn) {
                 "data-difficulty": difficulty.value,
                 "data-date": storedDate,
                 "code-language": languages.value.trim().toLowerCase(),
-                githubLink: githubLinkValue
+                githubLink: githubLinkValue,
+                highlights: readHighlights()
             };
 
             if (editingProjectId) {

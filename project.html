@@ -15,7 +15,7 @@
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js">
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@12.2.0/swiper-bundle.min.css" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="./style.css?v=52">
+    <link rel="stylesheet" href="./style.css?v=53">
 </head>
 <body>
 
@@ -118,7 +118,11 @@
     <div class="modal" id="projectModal" aria-hidden="true">
         <div class="modal-backdrop" data-close></div>
         <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-            <button class="modal-close" data-close aria-label="Close">&times;</button>
+            <div class="modal-top">
+                <button class="modal-icon" type="button" data-step="prev" aria-label="Previous project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button class="modal-icon" type="button" data-step="next" aria-label="Next project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button class="modal-icon modal-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            </div>
 
             <div class="modal-media">
                 <div class="swiper" id="modalSwiper">
@@ -127,14 +131,16 @@
                     <div class="swiper-button-prev"></div>
                     <div class="swiper-button-next"></div>
                 </div>
+                <div class="modal-media-info" aria-live="polite">
+                    <span class="media-kind" hidden>Video</span>
+                    <span class="media-count"></span>
+                </div>
             </div>
 
             <div class="modal-body">
                 <h2 class="modal-title" id="modalTitle"></h2>
                 <p class="modal-meta" id="modalMeta"></p>
                 <div class="tags modal-tags" id="modalTech"></div>
-
-                <div class="modal-description" id="modalDescription"></div>
 
                 <p class="modal-links">
                     <a class="btn btn-primary" id="modalGithub" target="_blank" rel="noopener noreferrer" hidden>
@@ -144,9 +150,16 @@
                     <button class="link-btn" id="modalShare">Copy link</button>
                 </p>
 
+                <section class="modal-points" id="modalPoints" aria-labelledby="modalPointsTitle" hidden>
+                    <h3 id="modalPointsTitle">Key points</h3>
+                    <ul></ul>
+                </section>
+
+                <div class="modal-description" id="modalDescription"></div>
+
                 <div class="modal-nav">
-                    <button class="link-btn" id="modalPrev">&larr; <span></span></button>
-                    <button class="link-btn" id="modalNext"><span></span> &rarr;</button>
+                    <button class="link-btn" id="modalPrev" data-step="prev">&larr; <span></span></button>
+                    <button class="link-btn" id="modalNext" data-step="next"><span></span> &rarr;</button>
                 </div>
             </div>
         </div>
@@ -155,7 +168,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/swiper@12.2.0/swiper-bundle.min.js" defer></script>
-    <script src="./site.js?v=18" defer></script>
-    <script type="module" src="./script.js?v=11"></script>
+    <script src="./site.js?v=19" defer></script>
+    <script type="module" src="./script.js?v=12"></script>
 </body>
 </html>

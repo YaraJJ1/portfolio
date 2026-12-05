@@ -290,11 +290,30 @@ const swiperEl = $("#modalSwiper");
 const background = () => Array.from(document.body.children)
     .filter(el => el !== modal && el !== toastEl && el.tagName !== "SCRIPT");
 
-function renderSlides(media) {
-    $(".swiper-wrapper", swiperEl).innerHTML = media.map(item => item.type === "video"
-        ? `<div class="swiper-slide"><video src="${escapeHTML(item.url)}#t=0.001" controls playsinline preload="metadata"></video></div>`
-        : `<div class="swiper-slide"><img src="${escapeHTML(item.url)}" alt="" loading="lazy" decoding="async"></div>`
+const mediaKind = $(".media-kind", modal);
+const mediaCount = $(".media-count", modal);
+
+function updateMediaInfo(media, index) {
+    const item = media[index] || media[0];
+    mediaKind.hidden = !item || item.type !== "video";
+    mediaCount.textContent = media.length > 1 ? `${index + 1} / ${media.length}` : "";
+}
+
+function renderSlides(media, title) {
+    const name = escapeHTML(title || "Project");
+    $(".swiper-wrapper", swiperEl).innerHTML = media.map((item, i) => item.type === "video"
+        ? `<div class="swiper-slide"><video src="${escapeHTML(item.url)}#t=0.001" controls playsinline preload="metadata" aria-label="${name} video ${i + 1}"></video></div>`
+        : `<div class="swiper-slide"><div class="slide-fill" aria-hidden="true"></div><img src="${escapeHTML(item.url)}" alt="${name} screenshot ${i + 1}" loading="lazy" decoding="async"></div>`
     ).join("");
+    $$(".swiper-slide", swiperEl).forEach(slide => {
+        const fill = $(".slide-fill", slide);
+        const img = $("img", slide);
+        if (!fill || !img) return;
+        const paint = () => { fill.style.backgroundImage = `url(${JSON.stringify(img.currentSrc || img.src)})`; };
+        if (img.complete && img.naturalWidth) paint();
+        else img.addEventListener("load", paint, { once: true });
+    });
+    updateMediaInfo(media, 0);
 
     if (modalSwiper) {
         modalSwiper.destroy(true, true);
@@ -315,6 +334,9 @@ function renderSlides(media) {
         on: {
             slideChangeTransitionStart() {
                 swiperEl.querySelectorAll("video").forEach(v => v.pause());
+            },
+            slideChange(s) {
+                updateMediaInfo(media, s.realIndex);
             }
         }
     });
@@ -325,12 +347,17 @@ function renderSlides(media) {
 
 function fillModal(p) {
     currentId = p.id;
-    renderSlides(p.media.length ? p.media : [{ url: PLACEHOLDER_IMG, type: "image" }]);
+    renderSlides(p.media.length ? p.media : [{ url: PLACEHOLDER_IMG, type: "image" }], p.title);
 
     $("#modalTitle").textContent = p.title;
     $("#modalMeta").innerHTML = metaHTML(p, true);
     $("#modalTech").innerHTML = tagsHTML(p);
     $("#modalDescription").innerHTML = p.descriptionHTML || escapeHTML(p.summary);
+
+    const points = $("#modalPoints");
+    const highlights = p.highlights || [];
+    $("ul", points).innerHTML = highlights.map(h => `<li>${escapeHTML(h)}</li>`).join("");
+    points.hidden = !highlights.length;
 
     const gh = $("#modalGithub");
     if (p.githubLink) {
@@ -343,19 +370,31 @@ function fillModal(p) {
 
     const list = visibleProjects.some(x => x.id === p.id) ? visibleProjects : allProjects;
     const i = list.findIndex(x => x.id === p.id);
-    setNavButton($("#modalPrev"), list[i - 1]);
-    setNavButton($("#modalNext"), list[i + 1]);
+    $$('[data-step="prev"]', modal).forEach(btn => setNavButton(btn, list[i - 1], "Previous project"));
+    $$('[data-step="next"]', modal).forEach(btn => setNavButton(btn, list[i + 1], "Next project"));
 
     $(".modal-panel", modal).scrollTop = 0;
 
     const active = document.activeElement;
-    if (!modal.contains(active) || active.hidden) $(".modal-close", modal).focus({ preventScroll: true });
+    if (!modal.contains(active) || active.hidden || active.disabled) $(".modal-close", modal).focus({ preventScroll: true });
 }
 
-function setNavButton(btn, project) {
-    btn.hidden = !project;
+function setNavButton(btn, project, label) {
     btn.dataset.target = project ? project.id : "";
-    $("span", btn).textContent = project ? project.title : "";
+    const text = $("span", btn);
+    if (text) {
+        btn.hidden = !project;
+        text.textContent = project ? project.title : "";
+    } else {
+        btn.disabled = !project;
+        btn.setAttribute("aria-label", project ? `${label}: ${project.title}` : label);
+        btn.title = project ? project.title : "";
+    }
+}
+
+function stepProject(dir) {
+    const btn = $(`.modal-top [data-step="${dir}"]`, modal);
+    if (btn && btn.dataset.target) openModal(btn.dataset.target);
 }
 
 function openModal(id, fromClick = false) {
@@ -424,8 +463,8 @@ function openFromHash() {
 
 $$("[data-close]", modal).forEach(el => el.addEventListener("click", closeModal));
 
-["#modalPrev", "#modalNext"].forEach(sel => {
-    $(sel).addEventListener("click", e => {
+$$("[data-step]", modal).forEach(btn => {
+    btn.addEventListener("click", e => {
         const target = e.currentTarget.dataset.target;
         if (target) openModal(target);
     });
@@ -445,7 +484,32 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
         closeDropdowns();
         closeModal();
+        return;
     }
+    if (!modal.classList.contains("open")) return;
+
+    if (e.key === "Tab") {
+        const items = $$("button, [href], video, input, [tabindex]:not([tabindex='-1'])", $(".modal-panel", modal))
+            .filter(el => !el.disabled && !el.hidden && el.getClientRects().length);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+            e.preventDefault();
+            first.focus();
+        }
+        return;
+    }
+
+    const typing = e.target instanceof Element && e.target.closest("video, input, textarea, select, [contenteditable='true']");
+    if (typing || e.metaKey || (e.ctrlKey && !e.altKey)) return;
+    const dir = e.key === "[" ? "prev" : e.key === "]" ? "next" : "";
+    if (!dir) return;
+    e.preventDefault();
+    stepProject(dir);
 });
 
 loadProjects();
