@@ -180,15 +180,32 @@ function setUpCard(card) {
 
     const video = $("video", card);
     if (!video || !canHover || reduceMotion) return;
-    card.addEventListener("mouseenter", () => {
+    hoverPreview(card, () => {
         if (!video.src) video.src = video.dataset.src;
         video.play().then(() => card.classList.add("previewing")).catch(() => {});
-    });
-    card.addEventListener("mouseleave", () => {
+    }, () => {
         card.classList.remove("previewing");
         video.pause();
     });
 }
+
+// Starts a hover preview only for a real hover. If the page just scrolled under a
+// still mouse, wait until the mouse actually moves over the element.
+function hoverPreview(el, start, stop) {
+    const moved = () => start();
+    el.addEventListener("mouseenter", () => {
+        if (performance.now() - (window.__scrolledAt || 0) < 300) {
+            el.addEventListener("pointermove", moved, { once: true });
+            return;
+        }
+        start();
+    });
+    el.addEventListener("mouseleave", () => {
+        el.removeEventListener("pointermove", moved);
+        stop();
+    });
+}
+
 
 window.addEventListener("resize", () => $$(".card-desc", grid).forEach(d => {
     d.classList.toggle("clipped", d.scrollHeight > d.clientHeight + 1);

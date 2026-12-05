@@ -1,6 +1,23 @@
 (function () {
     var root = document.documentElement;
 
+    // One scroll listener for the whole site: work runs at most once per frame,
+    // and window.__scrolledAt lets other scripts tell a real hover from the page
+    // scrolling under a still mouse.
+    var scrollJobs = [];
+    var scrollQueued = false;
+    window.__scrolledAt = 0;
+    window.addEventListener("scroll", function () {
+        window.__scrolledAt = performance.now();
+        if (scrollQueued) return;
+        scrollQueued = true;
+        requestAnimationFrame(function () {
+            scrollQueued = false;
+            for (var i = 0; i < scrollJobs.length; i++) scrollJobs[i]();
+        });
+    }, { passive: true });
+    var onScroll = function (fn) { scrollJobs.push(fn); };
+
     var themeBtn = document.getElementById("themeToggle");
     function updateThemeButton() {
         if (!themeBtn) return;
@@ -39,12 +56,18 @@
 
     var toolbar = document.querySelector(".toolbar");
     if (toolbar) {
-        var checkStuck = function () {
-            var top = parseFloat(getComputedStyle(toolbar).top) || 0;
-            toolbar.classList.toggle("is-stuck", getComputedStyle(toolbar).position === "sticky" && toolbar.getBoundingClientRect().top <= top + 1);
+        var stuckTop = 0, canStick = false;
+        var measureToolbar = function () {
+            var cs = getComputedStyle(toolbar);
+            stuckTop = parseFloat(cs.top) || 0;
+            canStick = cs.position === "sticky";
         };
-        window.addEventListener("scroll", checkStuck, { passive: true });
-        window.addEventListener("resize", checkStuck);
+        var checkStuck = function () {
+            toolbar.classList.toggle("is-stuck", canStick && toolbar.getBoundingClientRect().top <= stuckTop + 1);
+        };
+        onScroll(checkStuck);
+        window.addEventListener("resize", function () { measureToolbar(); checkStuck(); });
+        measureToolbar();
         checkStuck();
     }
 
@@ -53,8 +76,14 @@
 
     var header = document.querySelector(".site-header");
     if (header) {
-        var setScrolled = function () { header.classList.toggle("is-scrolled", window.scrollY > 8); };
-        window.addEventListener("scroll", setScrolled, { passive: true });
+        var scrolled = null;
+        var setScrolled = function () {
+            var now = window.scrollY > 8;
+            if (now === scrolled) return;
+            scrolled = now;
+            header.classList.toggle("is-scrolled", now);
+        };
+        onScroll(setScrolled);
         setScrolled();
     }
 
@@ -170,7 +199,7 @@
             if (tiltEl) tiltEl.__rect = null;
             if (magnetEl) magnetEl.__rect = null;
         };
-        window.addEventListener("scroll", forget, { passive: true });
+        onScroll(forget);
         window.addEventListener("resize", forget);
 
         document.documentElement.addEventListener("mouseleave", function () {
@@ -214,9 +243,13 @@
         if (e.target !== lastTarget) { lastTarget = e.target; updateState(e.target); }
     }, { passive: true });
 
-    window.addEventListener("scroll", function () {
-        if (cursor.classList.contains("is-visible")) updateState(document.elementFromPoint(x, y));
-    }, { passive: true });
+    // Re-check what's under the cursor once scrolling settles, not on every scroll event.
+    var settle = null;
+    onScroll(function () {
+        if (!cursor.classList.contains("is-visible")) return;
+        clearTimeout(settle);
+        settle = setTimeout(function () { updateState(document.elementFromPoint(x, y)); }, 120);
+    });
 
     document.addEventListener("mousedown", function () { cursor.classList.add("is-down"); });
     document.addEventListener("mouseup", function () { cursor.classList.remove("is-down"); });

@@ -156,8 +156,8 @@ p { text-wrap: pretty; }
     background: color-mix(in srgb, var(--bg) 38%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
     transition: opacity 0.3s ease;
 }
 .site-header.is-scrolled { box-shadow: 0 6px 24px rgba(41, 32, 42, 0.06); }

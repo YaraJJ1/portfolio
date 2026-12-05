@@ -95,6 +95,7 @@ function showHero(list) {
     let index = 0;
     let timer = null;
     let paused = false;
+    let offscreen = false;
     let creditTimer = null;
     let stopped = false;
     let lock = 0;
@@ -104,7 +105,7 @@ function showHero(list) {
     const schedule = () => {
         clearTimeout(timer);
         if (stopped) return;
-        if (!reduced && !paused && !document.hidden) timer = setTimeout(() => go(index + 1, 1), HERO_DELAY);
+        if (!reduced && !paused && !offscreen && !document.hidden) timer = setTimeout(() => go(index + 1, 1), HERO_DELAY);
     };
 
     function go(to, dir) {
@@ -214,6 +215,12 @@ function showHero(list) {
     banner.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") pause(); });
     banner.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") resume(); });
     document.addEventListener("visibilitychange", schedule);
+    if ("IntersectionObserver" in window) {
+        new IntersectionObserver(entries => {
+            offscreen = !entries[0].isIntersecting;
+            schedule();
+        }).observe(banner);
+    }
 
     mark();
     load(1);
@@ -258,15 +265,31 @@ function workItem(p) {
     </li>`;
 }
 
+// Starts a hover preview only for a real hover. If the page just scrolled under a
+// still mouse, wait until the mouse actually moves over the element.
+function hoverPreview(el, start, stop) {
+    const moved = () => start();
+    el.addEventListener("mouseenter", () => {
+        if (performance.now() - (window.__scrolledAt || 0) < 300) {
+            el.addEventListener("pointermove", moved, { once: true });
+            return;
+        }
+        start();
+    });
+    el.addEventListener("mouseleave", () => {
+        el.removeEventListener("pointermove", moved);
+        stop();
+    });
+}
+
 function setUpPreviews(list) {
     list.querySelectorAll(".work-media").forEach(media => {
         const video = media.querySelector("video");
         if (!video) return;
-        media.addEventListener("mouseenter", () => {
+        hoverPreview(media, () => {
             if (!video.src) video.src = video.dataset.src;
             video.play().then(() => media.classList.add("previewing")).catch(() => {});
-        });
-        media.addEventListener("mouseleave", () => {
+        }, () => {
             media.classList.remove("previewing");
             video.pause();
         });
