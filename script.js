@@ -421,6 +421,13 @@ function fillModal(p) {
     $("ul", points).innerHTML = highlights.map(h => `<li>${escapeHTML(h)}</li>`).join("");
     points.hidden = !highlights.length;
 
+    // A project whose description links to the Unity Asset Store also gets a button for it at the top.
+    const store = $("#modalStore");
+    const storeLink = $("a[href^=\"https://assetstore.unity.com/\"]", descEl);
+    store.hidden = !storeLink;
+    if (storeLink) store.href = storeLink.href;
+    else store.removeAttribute("href");
+
     const gh = $("#modalGithub");
     if (p.githubLink) {
         gh.href = p.githubLink;
