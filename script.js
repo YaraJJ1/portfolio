@@ -369,6 +369,37 @@ function renderSlides(media, title) {
         .forEach(el => (el.style.display = multiple ? "" : "none"));
 }
 
+// Turns web addresses written as plain text in a description into links.
+function linkAddresses(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (/https?:\/\//i.test(node.data) && !node.parentElement.closest("a")) texts.push(node);
+    }
+
+    texts.forEach(node => {
+        const parts = document.createDocumentFragment();
+        let end = 0;
+        for (const match of node.data.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+            let address = match[0].replace(/[.,;:!?'’”…\]]+$/, "");
+            if (address.endsWith(")") && !address.includes("(")) address = address.replace(/[).,;:!?]+$/, "");
+            const link = document.createElement("a");
+            link.href = address;
+            if (!link.hostname) continue;   // (not a real address)
+            link.target = "_blank";
+            link.rel = "noopener";
+            // Lets a long address wrap after a slash instead of in the middle of a word.
+            address.match(/^https?:\/\/[^\/]*\/*|[^\/]+\/*/gi).forEach((piece, i) => link.append(...(i ? [document.createElement("wbr"), piece] : [piece])));
+            parts.append(node.data.slice(end, match.index), link);
+            end = match.index + address.length;
+        }
+        if (!end) return;
+        parts.append(node.data.slice(end));
+        node.replaceWith(parts);
+    });
+}
+
 function fillModal(p) {
     currentId = p.id;
     renderSlides(p.media.length ? p.media : [{ url: PLACEHOLDER_IMG, type: "image" }], p.title);
@@ -383,6 +414,7 @@ function fillModal(p) {
     descEl.innerHTML = hasBlocks
         ? descHTML
         : descHTML.trim().split(/(?:\s*\n){2,}/).map(part => `<p>${part.trim().replace(/\n/g, "<br>")}</p>`).join("");
+    linkAddresses(descEl);
 
     const points = $("#modalPoints");
     const highlights = p.highlights || [];

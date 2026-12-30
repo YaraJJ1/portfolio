@@ -1676,6 +1676,13 @@ a.card:focus-visible {
 .modal-description.has-paragraphs { white-space: normal; }
 .modal-description p { margin: 0 0 1.1em; }
 .modal-description p:last-child { margin-bottom: 0; }
+.modal-description a {
+    scroll-margin-top: 72px;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.modal-description a:hover { color: var(--ink); }
 
 .modal-nav {
     display: grid;
