@@ -24,6 +24,9 @@ const state = {
     sort: "featured"
 };
 
+// Projects that mention another asset's store page, so they get no Asset Store button of their own.
+const NO_STORE_BUTTON = new Set(["9SepOwWUrenqwXzcbJL3"]);   // FFT Ocean Underwater, Rivers, and Pools
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -423,7 +426,7 @@ function fillModal(p) {
 
     // A project whose description links to the Unity Asset Store also gets a button for it at the top.
     const store = $("#modalStore");
-    const storeLink = $("a[href^=\"https://assetstore.unity.com/\"]", descEl);
+    const storeLink = !NO_STORE_BUTTON.has(p.id) && $("a[href^=\"https://assetstore.unity.com/\"]", descEl);
     store.hidden = !storeLink;
     if (storeLink) store.href = storeLink.href;
     else store.removeAttribute("href");
